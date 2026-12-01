@@ -2,7 +2,7 @@ name: Splento Denmark watcher
 
 on:
   schedule:
-    - cron: "*/10 * * * *"   # every 10 minutes (GitHub may delay runs a few minutes)
+    - cron: "*/10 * * * *"   # backup only: GitHub runs this every 6-13 h in practice; apps-script/trigger.gs starts it every 10 min
   workflow_dispatch:
     inputs:
       test_message:
