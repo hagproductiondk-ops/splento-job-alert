@@ -33,7 +33,8 @@ function startCheck() {
 function githubBusy_() {
   for (const status of ['queued', 'in_progress']) {
     const runs = github_('get', `/repos/${REPO}/actions/workflows/${WORKFLOW}/runs?status=${status}&per_page=1`);
-    if (runs.total_count > 0) return true;
+    // count the runs actually returned: GitHub's total_count can stay stuck above 0 with an empty list
+    if ((runs.workflow_runs || []).length > 0) return true;
   }
   return false;
 }
