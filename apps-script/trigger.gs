@@ -42,13 +42,23 @@ function githubBusy_() {
 function github_(method, path, body) {
   const token = PropertiesService.getScriptProperties().getProperty('GITHUB_TOKEN');
   if (!token) throw new Error('Script property GITHUB_TOKEN is missing (Project Settings → Script properties).');
-  const response = UrlFetchApp.fetch('https://api.github.com' + path, {
+  const options = {
     method: method,
     contentType: 'application/json',
     payload: body ? JSON.stringify(body) : undefined,
     headers: { Authorization: 'Bearer ' + token, Accept: 'application/vnd.github+json' },
     muteHttpExceptions: true,
-  });
+  };
+  let response;
+  for (let attempt = 1; ; attempt++) {
+    try {
+      response = UrlFetchApp.fetch('https://api.github.com' + path, options);
+      if (response.getResponseCode() < 500 || attempt >= 3) break;
+    } catch (e) {               // e.g. "Address unavailable" – a passing network hiccup on Google's side
+      if (attempt >= 3) throw e;
+    }
+    Utilities.sleep(5000 * attempt);
+  }
   const code = response.getResponseCode();
   if (code >= 300) throw new Error(`GitHub ${method.toUpperCase()} ${path}: HTTP ${code} ${response.getContentText().slice(0, 200)}`);
   return code === 204 ? {} : JSON.parse(response.getContentText());
