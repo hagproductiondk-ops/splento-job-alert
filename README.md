@@ -52,15 +52,31 @@ secret**. Add these four:
 3. Run it again without the tick. The first real run sends you all Denmark jobs
    that are open right now; after that you only get new ones.
 
-From then on it runs by itself every 10 minutes (GitHub sometimes delays
-scheduled runs by a few minutes).
+From then on it runs by itself. Note: GitHub's own schedule is unreliable —
+in practice it ran only every 6–13 hours. So step 5 adds a real 10-minute timer.
+
+## 5. Reliable 10-minute timer (Google Apps Script)
+
+1. Create a fine-grained GitHub token: Settings → Developer settings →
+   Fine-grained tokens → Generate. Repository access: **only
+   splento-job-alert**. Permission: **Actions: Read and write**.
+2. Go to script.google.com → **New project**, name it "Splento trigger", and
+   paste `apps-script/trigger.gs` over the default code. Save.
+3. Project Settings (gear) → **Script properties** → add `GITHUB_TOKEN` = the
+   token from step 1.
+4. Back in the editor, choose `installTrigger` → **Run**, and allow access.
+
+It now starts the check every 10 minutes (skipping a turn if one is still
+running). GitHub's schedule stays on as a backup. Executions are listed under
+the clock-arrow icon in Apps Script.
 
 ## Good to know
 
 - **If a run fails** (wrong password, Splento changed their page, site down),
   GitHub emails you about the failed run. Check the run's log in the Actions tab.
 - **If you change your Splento password**, update the `SPLENTO_PASSWORD` secret.
-- **To pause it:** Actions → Splento Denmark watcher → **⋯ → Disable workflow**.
+- **To pause it:** Actions → Splento Denmark watcher → **⋯ → Disable workflow**
+  (the Apps Script timer then fails harmlessly; or delete its trigger).
 - A job that disappears and later comes back (e.g. a photographer dropped out)
   is sent again.
 - Denmark is detected by addresses ending in `, DK` or containing
