@@ -3,9 +3,10 @@
  * GitHub's own schedules are only a wish: they ran hours late or not at all.
  *
  * 1. Splento Denmark watcher – starts watch.yml every 10 minutes (skips a turn if a check is still running).
- * 2. Flight Price Tracker – starts daily_tracker.yml at 09:00 Copenhagen time on the same days as its cron
- *    (cron every 4th day = day 1, 5, 9, 13, 17, 21, 25, 29). Checked every hour, so a failed start is retried.
- *    It passes only_if_due, and the workflow skips if a search already ran in the last 40 hours,
+ * 2. Flight Price Tracker – starts daily_tracker.yml every day at 09:00 Copenhagen time
+ *    (each run searches 3 of its 12 date combos, so it stays inside SearchApi's 100 free searches/month).
+ *    Checked every hour, so a failed start is retried.
+ *    It passes only_if_due, and the workflow skips if a search already ran that day (UTC),
  *    so GitHub's late cron and this timer never both spend SearchApi searches.
  * GitHub's own schedules stay on as backups.
  *
@@ -42,11 +43,10 @@ function startCheck() {
 
 function startFlights() {
   const now = new Date();
-  const day = Number(Utilities.formatDate(now, TIMEZONE, 'd'));
   const hour = Number(Utilities.formatDate(now, TIMEZONE, 'H'));
   const today = Utilities.formatDate(now, TIMEZONE, 'yyyy-MM-dd');
   const props = PropertiesService.getScriptProperties();
-  if (day % 4 !== 1 || hour < FLIGHT_HOUR) return;                 // not a due day, or too early
+  if (hour < FLIGHT_HOUR) return;                                  // too early today
   if (props.getProperty('FLIGHTS_STARTED') === today) return;      // already started today
   dispatch_(FLIGHTS, { only_if_due: 'true' });                      // throws on failure → retried next hour
   props.setProperty('FLIGHTS_STARTED', today);
